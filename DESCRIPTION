@@ -1,7 +1,7 @@
 Type: Package
 Package: parameters
 Title: Processing of Model Parameters
-Version: 0.30.0
+Version: 0.31.0
 Authors@R: 
     c(person(given = "Daniel",
              family = "Lüdecke",
@@ -81,8 +81,8 @@ License: GPL-3
 URL: https://easystats.github.io/parameters/
 BugReports: https://github.com/easystats/parameters/issues
 Depends: R (>= 3.6)
-Imports: bayestestR (>= 0.19.0), datawizard (>= 1.4.0), insight (>=
-        1.5.4), graphics, methods, stats, utils
+Imports: bayestestR (>= 0.20.0), datawizard (>= 1.5.0), insight (>=
+        1.7.0), graphics, methods, stats, utils
 Suggests: AER, afex, aod, BayesFactor (>= 0.9.12-4.7), BayesFM, bbmle,
         BSDA, betareg, BH, biglm, blavaan, blme, boot, brglm2, brms,
         broom, broom.mixed, cAIC4, car, carData, cgam, ClassDiscovery,
@@ -95,17 +95,17 @@ Suggests: AER, afex, aod, BayesFactor (>= 0.9.12-4.7), BayesFM, bbmle,
         haven, httr2, Hmisc, ivreg, knitr, lavaan, lavaan.mi, lcmm,
         lfe, lm.beta, lme4, lmerTest, lmtest, logistf, logitr,
         logspline, lqmm, M3C, marginaleffects (>= 0.29.0), modelbased
-        (>= 0.9.0), MASS, Matrix, mclogit, mclust, MCMCglmm, mediation,
-        merDeriv, merTools, metaBMA, metafor, mfx, mgcv, mice (>=
-        3.17.0), mmrm, multcomp, MuMIn, mvtnorm, NbClust, nFactors,
-        nestedLogit, nlme, nnet, openxlsx, ordinal, panelr, pbkrtest,
-        PCDimension, performance (>= 0.14.0), plm, PMCMRplus, poorman,
-        posterior, PROreg (>= 1.3.0), pscl, psych, pvclust, quantreg,
-        randomForest, RcppEigen, rmarkdown, rms, rstan, rstanarm,
-        sampleSelection, sandwich, see (>= 0.8.1), serp, sparsepca,
-        survey, survival, svylme, testthat (>= 3.2.1), tidyselect,
-        tinyplot (>= 0.7.0), tinytable (>= 0.13.0), TMB, truncreg,
-        vdiffr, VGAM, WeightIt (>= 1.2.0), withr, WRS2
+        (>= 0.19.0), MASS, Matrix, mclogit, mclust, MCMCglmm,
+        mediation, merDeriv, merTools, metaBMA, metafor, mfx, mgcv,
+        mice (>= 3.17.0), mmrm, multcomp, MuMIn, mvtnorm, NbClust,
+        nFactors, nestedLogit, nlme, nnet, openxlsx, ordinal, panelr,
+        pbkrtest, PCDimension, performance (>= 0.14.0), plm, PMCMRplus,
+        poorman, posterior, PROreg (>= 1.3.0), pscl, psych, pvclust,
+        quantreg, randomForest, RcppEigen, rmarkdown, rms, rstan,
+        rstanarm, sampleSelection, sandwich, see (>= 0.8.1), serp,
+        sparsepca, survey, survival, svylme, testthat (>= 3.2.1),
+        tidyselect, tinyplot (>= 0.7.0), tinytable (>= 0.13.0), TMB,
+        truncreg, vdiffr, VGAM, WeightIt (>= 1.2.0), withr, WRS2
 VignetteBuilder: knitr
 Encoding: UTF-8
 Language: en-US
@@ -114,9 +114,9 @@ Config/testthat/parallel: false
 Config/Needs/website: easystats/easystatstemplate
 Config/Needs/check: stan-dev/cmdstanr
 Config/rcmdcheck/ignore-inconsequential-notes: true
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1
 NeedsCompilation: no
-Packaged: 2026-10-15 15:20:48 UTC; mail
+Packaged: 2026-12-01 12:37:16 UTC; daniel
 Author: Daniel Lüdecke [aut, cre] (ORCID:
     <https://orcid.org/0000-0002-8895-3206>),
   Dominique Makowski [aut] (ORCID:
@@ -138,4 +138,4 @@ Author: Daniel Lüdecke [aut, cre] (ORCID:
   Joseph Luchman [ctb] (ORCID: <https://orcid.org/0000-0002-8886-9717>),
   Miura Meng [ctb] (ORCID: <https://orcid.org/0009-0004-1522-1997>)
 Repository: CRAN
-Date/Publication: 2026-10-15 17:10:02 UTC
+Date/Publication: 2026-12-01 14:10:02 UTC

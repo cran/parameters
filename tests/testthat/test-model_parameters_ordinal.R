@@ -92,7 +92,7 @@ test_that("model_parameters.clm", {
     tolerance = 1e-4
   )
 
-  expect_snapshot(print(mp))
+  expect_snapshot(print(mp), variant = snapshot_variant())
 })
 
 test_that("model_parameters.clm2", {
@@ -136,7 +136,7 @@ test_that("model_parameters.clm2", {
     tolerance = 1e-4
   )
 
-  expect_snapshot(print(mp))
+  expect_snapshot(print(mp), variant = snapshot_variant())
 })
 
 test_that("print() and print_md() keep component captions of ordinal models", {
@@ -187,11 +187,8 @@ test_that("model_parameters.clmm, bootstrap returns fixed effects", {
   mox <- ordinal::clmm(rating ~ temp + contact + (1 | judge), data = wine)
   set.seed(123)
   expect_message(
-    model_parameters(mox, bootstrap = TRUE, iterations = 20),
+    out <- model_parameters(mox, bootstrap = TRUE, iterations = 20),
     "Bootstrapping only returns fixed effects"
   )
-  set.seed(123)
-  out <- model_parameters(mox, bootstrap = TRUE, iterations = 20, verbose = FALSE)
   expect_identical(out$Parameter, c("1|2", "2|3", "3|4", "4|5", "tempwarm", "contactyes"))
-  expect_identical(unique(out$Effects), "fixed")
 })

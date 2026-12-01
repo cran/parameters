@@ -459,6 +459,7 @@
   include_info = FALSE,
   vcov = NULL,
   vcov_args = NULL,
+  iterations = 500,
   verbose = TRUE,
   ...
 ) {
@@ -522,13 +523,22 @@
         ci = ci,
         vcov = vcov,
         vcov_args = vcov_args,
-        verbose = verbose
+        verbose = verbose,
+        method = ci_method
       )
       fun_args <- c(fun_args, dots)
       ci_df <- suppressMessages(do.call("ci", fun_args))
     } else if (ci_method %in% c("kenward", "kr")) {
       # special handling for KR-CIs, where we already have computed SE
       ci_df <- .ci_kenward_dof(model, ci = ci, df_kr = df_error)
+    } else if (identical(ci_method, "boot")) {
+      ci_df <- ci(
+        model,
+        ci = ci,
+        method = ci_method,
+        effects = "fixed",
+        iterations = iterations
+      )
     } else {
       ci_df <- ci(model, ci = ci, method = ci_method, effects = "fixed")
     }
@@ -567,7 +577,13 @@
 
   # p value
   if (!is.null(vcov)) {
-    fun_args <- list(model, vcov = vcov, vcov_args = vcov_args, verbose = verbose)
+    fun_args <- list(
+      model,
+      vcov = vcov,
+      vcov_args = vcov_args,
+      verbose = verbose,
+      method = ci_method
+    )
     fun_args <- c(fun_args, dots)
     parameters <- merge(
       parameters,
@@ -588,7 +604,7 @@
   } else {
     parameters <- merge(
       parameters,
-      p_value(model, dof = dof, effects = "fixed"),
+      p_value(model, dof = dof, method = ci_method, effects = "fixed"),
       by = "Parameter",
       sort = FALSE
     )
@@ -919,7 +935,7 @@
 
 
 #' @keywords internal
-.remove_scale_dependent_tests <- function(test, verbose = TRUE) {
+.remove_scale_dependent_tests <- function(test, verbose = TRUE, also = NULL) {
   scale_dependent <- c(
     "bf",
     "bayesfactor",
@@ -927,7 +943,8 @@
     "rope",
     "p_rope",
     "equivalence_test",
-    "equitest"
+    "equitest",
+    also
   )
   if (any(scale_dependent %in% test)) {
     test <- setdiff(test, scale_dependent)
