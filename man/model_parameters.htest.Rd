@@ -2,6 +2,10 @@
 % Please edit documentation in R/methods_htest.R, R/methods_lmtest.R
 \name{model_parameters.htest}
 \alias{model_parameters.htest}
+\alias{model_parameters.rayleigh.test}
+\alias{model_parameters.kuiper.test}
+\alias{model_parameters.watson.test}
+\alias{model_parameters.rao.spacing.test}
 \alias{model_parameters.TukeyHSD}
 \alias{model_parameters.coeftest}
 \title{Parameters from hypothesis tests}
@@ -16,6 +20,14 @@
   ...
 )
 
+\method{model_parameters}{rayleigh.test}(model, ...)
+
+\method{model_parameters}{kuiper.test}(model, ...)
+
+\method{model_parameters}{watson.test}(model, ...)
+
+\method{model_parameters}{rao.spacing.test}(model, ...)
+
 \method{model_parameters}{TukeyHSD}(model, verbose = TRUE, ...)
 
 \method{model_parameters}{coeftest}(
@@ -29,17 +41,18 @@
 )
 }
 \arguments{
-\item{model}{Object of class \code{htest}, \code{pairwise.htest}, or \code{TukeyHSD}. For
-\code{TukeyHSD} objects, the confidence level of the intervals is the
-\code{conf.level} that was used in \code{TukeyHSD()}.}
+\item{model}{An object of class \code{htest}, \code{pairwise.htest}, or \code{TukeyHSD},
+or a circular test result from the \strong{circular} package. For \code{TukeyHSD}
+objects, the confidence level of the intervals is the \code{conf.level} that
+was used in \code{TukeyHSD()}.}
 
 \item{ci}{Level of confidence intervals for effect size statistic. Currently
 only applies to objects from \code{chisq.test()} or \code{oneway.test()}.}
 
-\item{alternative}{A character string specifying the alternative hypothesis;
-Controls the type of CI returned: \code{"two.sided"} (default, two-sided CI),
-\code{"greater"} or \code{"less"} (one-sided CI). Partial matching is allowed
-(e.g., \code{"g"}, \code{"l"}, \code{"two"}...). See section \emph{One-Sided CIs} in
+\item{alternative}{Controls the type of confidence interval. By default,
+the effect-size function chooses the interval direction. Use \code{"two.sided"}
+for a two-sided interval, or \code{"greater"} or \code{"less"} for a one-sided interval.
+Partial matching is allowed (e.g., \code{"g"}, \code{"l"}, \code{"two"}). See section \emph{One-Sided CIs} in
 the \href{https://easystats.github.io/effectsize/}{effectsize_CIs vignette}.}
 
 \item{bootstrap}{Should estimates be bootstrapped?}
@@ -140,6 +153,21 @@ Parameters of h-tests (correlations, t-tests, chi-squared, ...).
 \strong{For statistical models it is recommended to directly use the listed
 functions, for the full range of options they provide.}
 }
+\section{Wilcoxon rank-sum tests}{
+
+For tests called with two vectors, \code{Median_Parameter1} and
+\code{Median_Parameter2} report the group medians when the original vectors
+are still available by name and reproduce the reported \code{W} statistic.
+This includes qualified columns such as \code{data$score}.
+}
+
+\section{Circular tests}{
+
+The Rayleigh, Kuiper, Watson, and Rao spacing tests from
+\strong{circular} return a \code{Statistic} column. Rayleigh test results also
+include the p-value in a \code{p} column.
+}
+
 \examples{
 
 model <- cor.test(mtcars$mpg, mtcars$cyl, method = "pearson")
@@ -153,6 +181,9 @@ model_parameters(model, es_type = "hedges_g")
 
 model <- t.test(iris$Sepal.Width, mu = 1)
 model_parameters(model, es_type = "cohens_d")
+
+model <- wilcox.test(iris$Sepal.Length, iris$Sepal.Width, exact = FALSE)
+model_parameters(model)
 
 data(airquality)
 airquality$Month <- factor(airquality$Month, labels = month.abb[5:9])

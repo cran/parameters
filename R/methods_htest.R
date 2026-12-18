@@ -2,15 +2,27 @@
 #'
 #' Parameters of h-tests (correlations, t-tests, chi-squared, ...).
 #'
-#' @param model Object of class `htest`, `pairwise.htest`, or `TukeyHSD`. For
-#'   `TukeyHSD` objects, the confidence level of the intervals is the
-#'   `conf.level` that was used in `TukeyHSD()`.
+#' @param model An object of class `htest`, `pairwise.htest`, or `TukeyHSD`,
+#'   or a circular test result from the **circular** package. For `TukeyHSD`
+#'   objects, the confidence level of the intervals is the `conf.level` that
+#'   was used in `TukeyHSD()`.
 #' @param bootstrap Should estimates be bootstrapped?
 #' @param ci Level of confidence intervals for effect size statistic. Currently
 #'   only applies to objects from `chisq.test()` or `oneway.test()`.
 #' @inheritParams model_parameters.default
 #' @inheritParams model_parameters.aov
 #' @inherit effectsize::effectsize details
+#'
+#' @section Wilcoxon rank-sum tests:
+#'   For tests called with two vectors, `Median_Parameter1` and
+#'   `Median_Parameter2` report the group medians when the original vectors
+#'   are still available by name and reproduce the reported `W` statistic.
+#'   This includes qualified columns such as `data$score`.
+#'
+#' @section Circular tests:
+#'   The Rayleigh, Kuiper, Watson, and Rao spacing tests from
+#'   **circular** return a `Statistic` column. Rayleigh test results also
+#'   include the p-value in a `p` column.
 #'
 #' @examples
 #'
@@ -25,6 +37,9 @@
 #'
 #' model <- t.test(iris$Sepal.Width, mu = 1)
 #' model_parameters(model, es_type = "cohens_d")
+#'
+#' model <- wilcox.test(iris$Sepal.Length, iris$Sepal.Width, exact = FALSE)
+#' model_parameters(model)
 #'
 #' data(airquality)
 #' airquality$Month <- factor(airquality$Month, labels = month.abb[5:9])
@@ -68,6 +83,15 @@ model_parameters.htest <- function(
     ...
   )
 
+  if (!is.null(model$method) && startsWith(model$method, "Wilcoxon rank sum")) {
+    envir <- parent.frame()
+    medians <- .safe(.rank_sum_medians(model, envir))
+    if (!is.null(medians)) {
+      parameters$Median_Parameter1 <- medians[[1]]
+      parameters$Median_Parameter2 <- medians[[2]]
+    }
+  }
+
   # Clean up the method name for better printing
   if (!is.null(parameters$Method)) {
     parameters$Method <- insight::trim_ws(gsub(
@@ -99,6 +123,37 @@ standard_error.htest <- function(model, ...) {
 p_value.htest <- function(model, ...) {
   model$p.value
 }
+
+
+# circular tests --------------------
+
+#' @rdname model_parameters.htest
+#' @export
+model_parameters.rayleigh.test <- function(model, ...) {
+  parameters <- data.frame(Statistic = unname(model[["statistic"]]))
+  parameters$p <- unname(model[["p.value"]])
+
+  parameters <- .add_htest_attributes(parameters, model, ...)
+  attr(parameters, "title") <- "Circular test"
+  attr(parameters, "parameter_names") <- "Statistic"
+  class(parameters) <- c("parameters_model", "see_parameters_model", class(parameters))
+  parameters
+}
+
+
+#' @rdname model_parameters.htest
+#' @export
+model_parameters.kuiper.test <- model_parameters.rayleigh.test
+
+
+#' @rdname model_parameters.htest
+#' @export
+model_parameters.watson.test <- model_parameters.rayleigh.test
+
+
+#' @rdname model_parameters.htest
+#' @export
+model_parameters.rao.spacing.test <- model_parameters.rayleigh.test
 
 
 # .pairwise.htest --------------------
@@ -377,6 +432,48 @@ model_parameters.svytable <- function(model, verbose = TRUE, ...) {
 }
 
 
+#' @keywords internal
+.rank_sum_medians <- function(model, envir) {
+  vars <- strsplit(model$data.name, " and ", fixed = TRUE)[[1]]
+  symbol <- "[[:alpha:].][[:alnum:]_.]*"
+  reference <- paste0("^", symbol, "(\\$", symbol, ")?$")
+  if (length(vars) != 2L || !all(grepl(reference, vars))) {
+    return(NULL)
+  }
+
+  # Look up the recorded names without evaluating the expressions in data.name.
+  columns <- lapply(vars, function(var) {
+    path <- strsplit(var, "$", fixed = TRUE)[[1]]
+    value <- get0(path[1], envir = envir)
+    if (length(path) == 2L) {
+      if (!is.list(value)) {
+        return(NULL)
+      }
+      return(value[[path[2]]])
+    }
+    value
+  })
+  if (!all(vapply(columns, function(column) is.numeric(column) && !all(is.na(column)), logical(1)))) {
+    return(NULL)
+  }
+
+  # The test object stores no input data. Report medians only when the
+  # recovered vectors reproduce the recorded W statistic.
+  x <- columns[[1]]
+  y <- columns[[2]]
+  x <- x[is.finite(x)]
+  y <- y[is.finite(y)]
+  mu <- if (is.null(model$null.value)) 0 else model$null.value[[1]]
+  n_x <- length(x)
+  w <- sum(rank(c(x - mu, y))[seq_len(n_x)]) - n_x * (n_x + 1) / 2
+  if (!isTRUE(all.equal(w, model$statistic[[1]]))) {
+    return(NULL)
+  }
+
+  vapply(columns, stats::median, numeric(1), na.rm = TRUE)
+}
+
+
 # extract htest leveneTest ----------------------
 
 #' @keywords internal
@@ -535,8 +632,8 @@ model_parameters.svytable <- function(model, verbose = TRUE, ...) {
         Mean = model$estimate,
         mu = model$null.value,
         Difference = model$estimate - model$null.value,
-        CI_low = model$conf.int[1],
-        CI_high = model$conf.int[2],
+        CI_low = model$conf.int[1] - model$null.value,
+        CI_high = model$conf.int[2] - model$null.value,
         t = model$statistic,
         df_error = model$parameter,
         p = model$p.value,
@@ -576,8 +673,8 @@ model_parameters.svytable <- function(model, verbose = TRUE, ...) {
       Mean = model$estimate,
       mu = model$null.value,
       Difference = model$estimate - model$null.value,
-      CI_low = model$conf.int[1],
-      CI_high = model$conf.int[2],
+      CI_low = model$conf.int[1] - model$null.value,
+      CI_high = model$conf.int[2] - model$null.value,
       z = model$statistic,
       p = model$p.value,
       Method = model$method,
@@ -694,9 +791,11 @@ model_parameters.svytable <- function(model, verbose = TRUE, ...) {
     colnames(out) <- "Estimate"
   }
 
-  # If we have exactly two estimates, we may be interested in their difference
+  # If we have exactly two estimates, we may be interested in their difference.
+  # The CI of `prop.test()` is the CI of the first minus the second proportion,
+  # so the difference has the same direction.
   if (length(model$estimate) == 2) {
-    out$Difference <- abs(model$estimate[1] - model$estimate[2])
+    out$Difference <- unname(model$estimate[1] - model$estimate[2])
   }
 
   if (!is.null(model$conf.int)) {
@@ -791,6 +890,15 @@ model_parameters.svytable <- function(model, verbose = TRUE, ...) {
     return(out)
   }
 
+  effectsize_footer <- NULL
+  if (inherits(es, "effectsize_table")) {
+    effectsize_footer <- .anova_alternative(
+      es,
+      attr(es, "alternative", exact = TRUE),
+      label = "One-sided effect-size CIs"
+    )
+  }
+
   ## TODO: check if effectsize prefixes are correct @mattansb
 
   # Find correct prefix for the CI-columns based on the effect size type
@@ -847,6 +955,7 @@ model_parameters.svytable <- function(model, verbose = TRUE, ...) {
     "method"
   )
   out <- out[col_order[col_order %in% names(out)]]
+  attr(out, "footer_text") <- effectsize_footer
   out
 }
 
